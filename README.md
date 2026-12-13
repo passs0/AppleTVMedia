@@ -1,33 +1,57 @@
-# AppleTVMedia
+<h1 align="center">AppleTVMedia</h1>
 
-An Apple TV-inspired Android TV WebDAV media player built on **AndroidX Media3 / ExoPlayer** (`com.appletvmedia.tv`).
+<p align="center">
+  An Apple TV-inspired Android TV & Google TV WebDAV media player built on AndroidX Media3 / ExoPlayer.
+</p>
 
-## Features (v1.1.0)
-- **WebDAV Library & Metadata:** Browse movies and TV series from WebDAV with automatic TMDB metadata, artwork, and progress persistence.
-- **Scrubbing Previews:** Preloads a dense, low-resolution thumbnail strip (`200×112` keyframes outward from the current playback position) and refines on-demand keyframes while scrubbing (`◀` / `▶`).
-- **Next Episode:** Surfaces a floating **Next Episode** pill in the last 45 seconds of an episode (plus a 5-second auto-next countdown at playback end).
-- **Paused Screenshot + 10-Min QR Share:** Captures the current video frame **with rendered subtitles** via `PixelCopy`, serves it over a temporary local HTTP server (auto-purged after 10 minutes), and displays a QR code for instant phone download.
-- **Subtitles & Audio:** Embedded track switching, OpenSubtitles search/download, and subtitle timing sync.
-- **Trakt & Launcher Integration:** Trakt scrobbling via QR device auth and Continue Watching broadcasts to `com.appletvlauncher.tv`.
+<p align="center">
+  <img src="https://img.shields.io/badge/Version-1.1.0-007AFF" alt="Version 1.1.0" />
+  <img src="https://img.shields.io/badge/Android%20TV-API%2029%2B-black?logo=android" alt="Android TV API 29+" />
+  <img src="https://img.shields.io/badge/Media3-ExoPlayer%201.4.1-34C759" alt="Media3 ExoPlayer 1.4.1" />
+</p>
 
-## Player Remote Controls
-| Button | Action |
+---
+
+## What it does
+
+- **WebDAV library & TMDB metadata:** Streams movies and series directly from WebDAV with automatic TMDB artwork, descriptions, episode grouping, and local progress persistence.
+- **Preloaded scrubbing previews:** Samples up to 180 low-resolution (`200×112`) keyframes in parallel outward from the current playback position as soon as playback starts, then refines exact 5-second buckets on demand while scrubbing.
+- **Near-end Next Episode:** Surfaces a floating **Next Episode** pill in the last 45 seconds of an episode (plus a 5-second auto-next countdown at playback end).
+- **Paused screenshot + 10-minute QR share:** Captures the paused video frame **including rendered subtitles** via `PixelCopy`, serves it over a temporary local LAN HTTP server (`10` min TTL), and displays a QR code for instant phone download.
+- **Subtitles & audio:** Switch embedded subtitle and audio tracks, download subtitles from OpenSubtitles, and adjust subtitle timing sync (`±0.5s` / `±2.0s`).
+- **Trakt & launcher sync:** QR-based Trakt device authentication and scrobbling, plus Continue Watching broadcasts to [AppleTVLauncher](https://github.com/passs0/AppleTVLauncher).
+
+## Remote controls
+
+| Key | Behavior |
 | :--- | :--- |
-| **OK / Enter** | Play / Pause (or activate focused control / commit scrub) |
-| **◀ / ▶** | Scrub timeline (`±10s`, accelerating when held) with thumbnail preview |
-| **▲ (Up)** | Show timeline & bottom glass controls (`Subtitles`, `Audio`, `Screenshot`, `Next Episode`) |
-| **▼ (Down)** | Hide timeline & controls |
-| **Back** | Dismiss overlay / cancel scrub / exit player |
+| **OK / Enter** | Play / Pause, commit scrub, or activate focused control |
+| **◀ / ▶** | Scrub timeline (`±10s`, accelerating when held) with thumbnail preview, or move between controls when the dock is open |
+| **▲ (Up)** | Show timeline & bottom glass control dock (`Subtitles`, `Audio`, `Screenshot · QR`, `Next Episode`) |
+| **▼ (Down)** | Hide timeline & control dock |
+| **Back** | Close QR overlay, cancel scrub, dismiss Next Episode prompt, or exit player |
 
-## Build
-1. Configure `local.properties` with your Android SDK path and optional default WebDAV credentials (kept out of git):
-   ```properties
-   sdk.dir=/opt/homebrew/share/android-commandlinetools
-   dav.default.host=https://your-webdav-server
-   dav.default.user=your-username
-   dav.default.pass=your-password
-   ```
-2. Build the release APK:
-   ```bash
-   gradle assembleRelease -x lintVitalRelease
-   ```
+## Build from source
+
+Add your Android SDK path and optional default WebDAV credentials to `local.properties` (gitignored):
+
+```properties
+sdk.dir=/opt/homebrew/share/android-commandlinetools
+dav.default.host=https://your-webdav-server
+dav.default.user=your-username
+dav.default.pass=your-password
+```
+
+Build and install over ADB:
+
+```zsh
+git clone https://github.com/passs0/AppleTVMedia.git && cd AppleTVMedia
+gradle assembleRelease -x lintVitalRelease
+adb install -r app/build/outputs/apk/release/app-release.apk
+```
+
+## Credits
+
+- Built on [androidx/media](https://github.com/androidx/media) (Media3 / ExoPlayer) with [OkHttp](https://square.github.io/okhttp/) and [ZXing](https://github.com/zxing/zxing).
+- Companion player for [passs0/AppleTVLauncher](https://github.com/passs0/AppleTVLauncher).
+- Built with [Google Antigravity](https://antigravity.google) — AI-written code and UI, steered and tested by hand.
