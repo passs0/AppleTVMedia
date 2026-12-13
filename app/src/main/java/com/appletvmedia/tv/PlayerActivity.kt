@@ -350,41 +350,54 @@ class PlayerActivity : Activity() {
 
         btnNextEp = TextView(this).apply {
             text = "Next Episode ⏭"
-            styleTopBarPill(this, typography, rightMarginPx = 14)
+            styleTopBarPill(this, typography, rightMarginPx = 0)
             visibility = if (hasNextEpisode()) View.VISIBLE else View.GONE
             setOnClickListener { playNextEpisode() }
         }
 
         btnScreenshot = TextView(this).apply {
             text = "Screenshot · QR"
-            styleTopBarPill(this, typography, rightMarginPx = 14)
+            styleTopBarPill(this, typography, rightMarginPx = 6)
             visibility = View.GONE
             setOnClickListener { captureAndShareScreenshot() }
         }
 
         tvAudioHint = TextView(this).apply {
-            text = "Audio (▼)"
-            styleTopBarPill(this, typography, rightMarginPx = 12)
+            text = "Audio"
+            styleTopBarPill(this, typography, rightMarginPx = 6)
             setOnClickListener { showAudioTrackMenu() }
         }
 
         tvSubHint = TextView(this).apply {
-            text = "CC · Subtitles (▲)"
-            styleTopBarPill(this, typography, rightMarginPx = 0)
+            text = "Subtitles"
+            styleTopBarPill(this, typography, rightMarginPx = 6)
             setOnClickListener { showSubtitleMenu() }
         }
         topActionsRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             visibility = View.GONE
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = dp(24).toFloat()
+                setColor(Color.argb(215, 28, 28, 34))
+                setStroke(dp(1), Color.argb(45, 255, 255, 255))
+            }
+            setPadding(dp(8), dp(6), dp(8), dp(6))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                gravity = Gravity.END
+                bottomMargin = dp(12)
+            }
         }
-        topActionsRow.addView(btnNextEp)
-        topActionsRow.addView(btnScreenshot)
-        topActionsRow.addView(tvAudioHint)
         topActionsRow.addView(tvSubHint)
+        topActionsRow.addView(tvAudioHint)
+        topActionsRow.addView(btnScreenshot)
+        topActionsRow.addView(btnNextEp)
 
         topBar.addView(titleCol)
-        topBar.addView(topActionsRow)
         overlay.addView(topBar, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT,
             FrameLayout.LayoutParams.WRAP_CONTENT,
@@ -490,6 +503,7 @@ class PlayerActivity : Activity() {
         timeRow.addView(tvControlsHint)
         timeRow.addView(tvRemaining)
 
+        bottomBar.addView(topActionsRow)
         bottomBar.addView(seekProgress)
         bottomBar.addView(timeRow)
         overlay.addView(bottomBar, FrameLayout.LayoutParams(
@@ -673,9 +687,9 @@ class PlayerActivity : Activity() {
         tvStatusPill.text = if (playing) "Playing" else "Paused"
         btnScreenshot.visibility = if (playing) View.GONE else View.VISIBLE
         tvControlsHint.text = if (playing) {
-            "OK: Pause  ·  ◀ ▶: Scrub  ·  ▲: Actions  ·  ▼: Audio"
+            "OK: Pause  ·  ◀ ▶: Scrub  ·  ▲: Controls  ·  ▼: Hide"
         } else {
-            "OK: Play  ·  ◀ ▶: Scrub  ·  ▲: Actions / Screenshot  ·  ▼: Audio"
+            "OK: Play  ·  ◀ ▶: Scrub  ·  ▲: Controls & Screenshot  ·  ▼: Hide"
         }
         if (playing && isFocusInTopBar()) {
             actionsVisible = false
@@ -688,7 +702,7 @@ class PlayerActivity : Activity() {
         val focused = currentFocus ?: return false
         var p: Any? = focused
         while (p is View) {
-            if (p === topBar) return true
+            if (p === topActionsRow) return true
             p = p.parent
         }
         return false
@@ -984,14 +998,12 @@ class PlayerActivity : Activity() {
                     return true
                 }
                 KeyEvent.KEYCODE_DPAD_DOWN -> {
-                    if (actionsVisible || inTopBar) {
-                        actionsVisible = false
-                        topActionsRow.visibility = View.GONE
-                        playerView.requestFocus()
-                        showHud(autoHide = true)
-                        return true
-                    }
-                    showAudioTrackMenu()
+                    uiHandler.removeCallbacks(hideHudRunnable)
+                    actionsVisible = false
+                    topActionsRow.visibility = View.GONE
+                    hudOverlay.animate().cancel()
+                    hudOverlay.visibility = View.GONE
+                    playerView.requestFocus()
                     return true
                 }
                 KeyEvent.KEYCODE_MEDIA_AUDIO_TRACK -> {
