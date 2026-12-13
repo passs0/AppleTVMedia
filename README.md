@@ -27,8 +27,8 @@
 | :--- | :--- |
 | **OK / Enter** | Play / Pause, commit scrub, or activate focused control |
 | **◀ / ▶** | Scrub timeline (`±10s`, accelerating when held) with thumbnail preview, or move between controls when the dock is open |
-| **▲ (Up)** | Show timeline & bottom glass control dock (`Subtitles`, `Audio`, `Screenshot · QR`, `Next Episode`) |
-| **▼ (Down)** | Hide timeline & control dock |
+| **▲ (Up)** | 1st press: show timeline & control dock (scrubbing stays active). 2nd press: focus controls (`Subtitles`, `Audio`, `Screenshot · QR`, `Next Episode`) |
+| **▼ (Down)** | Unfocus controls back to timeline, or hide timeline & control dock |
 | **Back** | Close QR overlay, cancel scrub, dismiss Next Episode prompt, or exit player |
 
 ## Build from source

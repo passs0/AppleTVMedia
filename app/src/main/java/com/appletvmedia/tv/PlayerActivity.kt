@@ -984,12 +984,15 @@ class PlayerActivity : Activity() {
                     return true
                 }
                 KeyEvent.KEYCODE_DPAD_UP -> {
-                    if (!actionsVisible || topActionsRow.visibility != View.VISIBLE || !isFocusInTopBar()) {
+                    if (hudOverlay.visibility != View.VISIBLE || !actionsVisible || topActionsRow.visibility != View.VISIBLE) {
                         actionsVisible = true
                         showHud(autoHide = false)
+                        playerView.requestFocus()
+                        return true
+                    }
+                    if (!inTopBar) {
                         val targetBtn = if (!exo.playWhenReady) btnScreenshot else tvSubHint
                         targetBtn.post { targetBtn.requestFocus() }
-                        return true
                     }
                     return true
                 }
@@ -998,6 +1001,10 @@ class PlayerActivity : Activity() {
                     return true
                 }
                 KeyEvent.KEYCODE_DPAD_DOWN -> {
+                    if (inTopBar) {
+                        playerView.requestFocus()
+                        return true
+                    }
                     uiHandler.removeCallbacks(hideHudRunnable)
                     actionsVisible = false
                     topActionsRow.visibility = View.GONE
