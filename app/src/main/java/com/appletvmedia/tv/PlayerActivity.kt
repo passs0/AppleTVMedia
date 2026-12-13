@@ -167,6 +167,8 @@ class PlayerActivity : Activity() {
         playerView = PlayerView(this).apply {
             useController = false
             keepScreenOn = true
+            isFocusable = true
+            isFocusableInTouchMode = true
             subtitleView?.apply {
                 setStyle(
                     CaptionStyleCompat(
@@ -968,17 +970,13 @@ class PlayerActivity : Activity() {
                     return true
                 }
                 KeyEvent.KEYCODE_DPAD_UP -> {
-                    if (!actionsVisible) {
+                    if (!actionsVisible || topActionsRow.visibility != View.VISIBLE || !isFocusInTopBar()) {
                         actionsVisible = true
                         showHud(autoHide = false)
-                        if (!exo.playWhenReady) {
-                            btnScreenshot.requestFocus()
-                        } else {
-                            tvSubHint.requestFocus()
-                        }
+                        val targetBtn = if (!exo.playWhenReady) btnScreenshot else tvSubHint
+                        targetBtn.post { targetBtn.requestFocus() }
                         return true
                     }
-                    showSubtitleMenu()
                     return true
                 }
                 KeyEvent.KEYCODE_CAPTIONS, KeyEvent.KEYCODE_MENU -> {
@@ -1007,6 +1005,9 @@ class PlayerActivity : Activity() {
 
     private fun showAudioTrackMenu() {
         val exo = player ?: return
+        actionsVisible = false
+        topActionsRow.visibility = View.GONE
+        playerView.requestFocus()
         data class AudioOption(val label: String, val group: TrackGroup, val trackIndex: Int)
         val options = mutableListOf<AudioOption>()
         for (group in exo.currentTracks.groups) {
@@ -1051,6 +1052,9 @@ class PlayerActivity : Activity() {
 
     private fun showSubtitleMenu() {
         val exo = player ?: return
+        actionsVisible = false
+        topActionsRow.visibility = View.GONE
+        playerView.requestFocus()
         data class SubOption(val label: String, val group: TrackGroup, val trackIndex: Int)
         val embedded = mutableListOf<SubOption>()
         for (group in exo.currentTracks.groups) {
