@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="124dp"
+    android:layout_height="186dp"
+    android:layout_marginEnd="14dp"
+    android:layout_marginBottom="14dp"
+    android:clipToPadding="false"
+    android:focusable="true">
+
+    <ImageView
+        android:id="@+id/ivPoster"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#FF1C1C1E"
+        android:scaleType="centerCrop" />
+
+    <TextView
+        android:id="@+id/tvFallbackTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:background="#B3000000"
+        android:ellipsize="end"
+        android:maxLines="2"
+        android:padding="8dp"
+        android:textColor="#FFFFFFFF"
+        android:textSize="12sp" />
+
+    <ImageView
+        android:id="@+id/tvWatchedBadge"
+        android:layout_width="26dp"
+        android:layout_height="26dp"
+        android:layout_gravity="top|end"
+        android:layout_margin="8dp"
+        android:elevation="4dp"
+        android:src="@drawable/sf_checkmark_circle_fill"
+        android:visibility="gone" />
+
+    <ProgressBar
+        android:id="@+id/posterProgress"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="4dp"
+        android:layout_gravity="bottom"
+        android:max="100"
+        android:progressTint="#FFFFFFFF"
+        android:progressBackgroundTint="#4DFFFFFF"
+        android:visibility="gone" />
+
+    <View
+        android:id="@+id/focusRing"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/bg_poster_focus" />
+</FrameLayout>

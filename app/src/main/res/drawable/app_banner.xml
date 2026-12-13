@@ -1,0 +1,32 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+    <!-- Apple TV dark charcoal surface -->
+    <path android:pathData="M0,0H320V180H0Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="320"
+                android:endY="180"
+                android:startX="0"
+                android:startY="0"
+                android:type="linear">
+                <item android:color="#FF252529" android:offset="0.0" />
+                <item android:color="#FF18181B" android:offset="0.5" />
+                <item android:color="#FF0E0E10" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Subtle frosted glass emblem ring -->
+    <path
+        android:fillColor="#1AFFFFFF"
+        android:pathData="M116,90A44,44 0 1,1 204,90A44,44 0 1,1 116,90Z"
+        android:strokeColor="#33FFFFFF"
+        android:strokeWidth="1.5" />
+    <!-- Crisp white SF-style play glyph -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M148,70.5C148,68.2 150.5,66.8 152.5,68.0L184.5,87.5C186.4,88.6 186.4,91.4 184.5,92.5L152.5,112.0C150.5,113.2 148,111.8 148,109.5V70.5Z" />
+</vector>
