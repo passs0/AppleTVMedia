@@ -70,6 +70,7 @@ class PlayerActivity : Activity() {
     private lateinit var tvStatusPill: TextView
     private lateinit var btnNextEp: TextView
     private lateinit var btnFloatingNextEp: TextView
+    private lateinit var btnFloatingSkipIntro: TextView
     private lateinit var btnScreenshot: TextView
     private lateinit var tvAudioHint: TextView
     private lateinit var tvSubHint: TextView
@@ -96,6 +97,9 @@ class PlayerActivity : Activity() {
     private var scrubTargetMs = 0L
     private var nextPromptDismissed = false
     private var autoNextCountdown = 0
+    private var introWindow: IntroWindow? = null
+    private var introPromptDismissed = false
+    private var introResolveGen = 0
 
     private val commitScrubRunnable = Runnable { commitScrub() }
     private val screenshotPurgeTick = object : Runnable {
@@ -197,8 +201,20 @@ class PlayerActivity : Activity() {
             FrameLayout.LayoutParams.MATCH_PARENT
         ))
 
-        btnFloatingNextEp = buildFloatingNextEpButton(typography)
+        btnFloatingNextEp = buildFloatingPillButton(typography, "Next Episode ⏭")
         root.addView(btnFloatingNextEp, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.WRAP_CONTENT,
+            FrameLayout.LayoutParams.WRAP_CONTENT,
+            Gravity.BOTTOM or Gravity.END
+        ).apply {
+            bottomMargin = dp(52)
+            rightMargin = dp(24)
+        })
+
+        btnFloatingSkipIntro = buildFloatingPillButton(typography, "Skip Intro ⏭").apply {
+            setOnClickListener { skipIntro() }
+        }
+        root.addView(btnFloatingSkipIntro, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.WRAP_CONTENT,
             FrameLayout.LayoutParams.WRAP_CONTENT,
             Gravity.BOTTOM or Gravity.END
@@ -292,6 +308,7 @@ class PlayerActivity : Activity() {
         uiHandler.post(tickRunnable)
         uiHandler.postDelayed(progressSaveTick, 10_000L)
         uiHandler.postDelayed(screenshotPurgeTick, 60_000L)
+        resolveIntroAsync()
     }
 
     private fun dp(value: Int): Int =
@@ -540,9 +557,9 @@ class PlayerActivity : Activity() {
         }
     }
 
-    private fun buildFloatingNextEpButton(typography: Typography): TextView {
+    private fun buildFloatingPillButton(typography: Typography, label: String): TextView {
         return TextView(this).apply {
-            text = "Next Episode ⏭"
+            text = label
             typeface = typography.semibold
             textSize = 14f
             setTextColor(Color.BLACK)
@@ -741,6 +758,50 @@ class PlayerActivity : Activity() {
         } else if (autoNextCountdown <= 0) {
             btnFloatingNextEp.visibility = View.GONE
         }
+
+        val intro = introWindow
+        val showIntro = intro != null && !introPromptDismissed && !playbackEnded && !isScrubbing &&
+            btnFloatingNextEp.visibility != View.VISIBLE &&
+            pos in intro.startMs until (intro.endMs - 1_500L)
+        if (showIntro) {
+            if (btnFloatingSkipIntro.visibility != View.VISIBLE) {
+                btnFloatingSkipIntro.visibility = View.VISIBLE
+                if (!isFocusInTopBar() && qrOverlay.visibility != View.VISIBLE) {
+                    btnFloatingSkipIntro.requestFocus()
+                }
+            }
+        } else {
+            btnFloatingSkipIntro.visibility = View.GONE
+        }
+    }
+
+    private fun resolveIntroAsync() {
+        val gen = ++introResolveGen
+        val url = mediaUrl
+        val title = mediaTitle
+        val isSeries = mediaIsSeries
+        val auth = repo.authHeader()
+        introWindow = null
+        introPromptDismissed = false
+        btnFloatingSkipIntro.visibility = View.GONE
+        Thread {
+            val found = SkipIntroResolver.resolve(url, auth, title, isSeries)
+            uiHandler.post {
+                if (gen == introResolveGen && !isFinishing && !isDestroyed) {
+                    introWindow = found
+                }
+            }
+        }.start()
+    }
+
+    private fun skipIntro() {
+        val w = introWindow ?: return
+        val exo = player ?: return
+        exo.seekTo(w.endMs)
+        introPromptDismissed = true
+        btnFloatingSkipIntro.visibility = View.GONE
+        playerView.requestFocus()
+        updateHudProgress()
     }
 
     private fun formatTime(ms: Long): String {
@@ -762,6 +823,7 @@ class PlayerActivity : Activity() {
         actionsVisible = false
         topActionsRow.visibility = View.GONE
         btnFloatingNextEp.visibility = View.GONE
+        btnFloatingSkipIntro.visibility = View.GONE
         if (isFocusInTopBar()) {
             playerView.requestFocus()
         }
@@ -910,6 +972,10 @@ class PlayerActivity : Activity() {
                         return true
                     }
                     if (event.keyCode != KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) {
+                        if (btnFloatingSkipIntro.hasFocus()) {
+                            skipIntro()
+                            return true
+                        }
                         if (btnNextEp.hasFocus() || btnFloatingNextEp.hasFocus()) {
                             playNextEpisode()
                             return true
@@ -947,6 +1013,12 @@ class PlayerActivity : Activity() {
                         topActionsRow.visibility = View.GONE
                         playerView.requestFocus()
                         showHud(autoHide = true)
+                        return true
+                    }
+                    if (btnFloatingSkipIntro.visibility == View.VISIBLE) {
+                        introPromptDismissed = true
+                        btnFloatingSkipIntro.visibility = View.GONE
+                        playerView.requestFocus()
                         return true
                     }
                     if (btnFloatingNextEp.visibility == View.VISIBLE && autoNextCountdown == 0) {
@@ -1241,7 +1313,9 @@ class PlayerActivity : Activity() {
         tvHudTitle.text = mediaTitle
         btnNextEp.visibility = if (hasNextEpisode()) View.VISIBLE else View.GONE
         btnFloatingNextEp.visibility = View.GONE
+        btnFloatingSkipIntro.visibility = View.GONE
         scrubPreviewManager.setSource(mediaUrl, repo.authHeader())
+        resolveIntroAsync()
 
         val nextItem = ExoMediaItem.Builder()
             .setUri(mediaUrl)
@@ -1256,7 +1330,19 @@ class PlayerActivity : Activity() {
     }
 
     private fun initMediaSession() {
+        val showName = mediaTitle.substringBefore(" · ").trim().ifEmpty { mediaTitle }
+        val launchIntent = android.content.Intent.parseUri(
+            buildContinueIntentUri(this, mediaId, showName),
+            android.content.Intent.URI_INTENT_SCHEME
+        )
+        val pending = android.app.PendingIntent.getActivity(
+            this,
+            0,
+            launchIntent,
+            android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
+        )
         val session = MediaSession(this, "AppleTVMedia").apply {
+            setSessionActivity(pending)
             isActive = true
         }
         mediaSession = session
@@ -1323,6 +1409,7 @@ class PlayerActivity : Activity() {
                     .putExtra("title", showName)
                     .putExtra("subtitle", sub)
                     .putExtra("artUrl", mediaArtUrl)
+                    .putExtra("intentUri", buildContinueIntentUri(this, mediaId, showName))
             )
         }
     }

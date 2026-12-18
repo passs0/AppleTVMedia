@@ -53,6 +53,7 @@ class MainActivity : Activity() {
     private var moviesList: List<MediaItem> = emptyList()
     private var seriesList: List<MediaItem> = emptyList()
     private var heroItem: MediaItem? = null
+    private var pendingDeepLinkUri: android.net.Uri? = null
 
     private enum class Section { HOME, RECENT, MOVIES, SERIES, SEARCH }
     private var currentSection = Section.HOME
@@ -64,11 +65,19 @@ class MainActivity : Activity() {
         typography = Typography(this)
         repo = WebDavRepository(this)
         trakt = TraktClient(this)
+        pendingDeepLinkUri = extractDeepLinkUri(intent)
 
         bindViews()
         setupTypography()
         setupLists()
         loadInitialData()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        pendingDeepLinkUri = extractDeepLinkUri(intent)
+        resolvePendingDeepLink()
     }
 
     override fun onResume() {
@@ -278,6 +287,28 @@ class MainActivity : Activity() {
         if (currentSection != Section.HOME) {
             refreshGrid()
         }
+        resolvePendingDeepLink()
+    }
+
+    private fun extractDeepLinkUri(intent: Intent?): android.net.Uri? =
+        intent?.data?.takeIf { it.scheme == "appletvmedia" && it.host == "continue" }
+
+    private fun resolvePendingDeepLink() {
+        val uri = pendingDeepLinkUri ?: return
+        val all = moviesList + seriesList
+        if (all.isEmpty()) return
+        val targetId = uri.getQueryParameter("id")?.trim().orEmpty()
+        val rawTitle = uri.getQueryParameter("title")?.trim().orEmpty()
+        val targetTitle = rawTitle.substringBefore(" · ").trim().ifEmpty { rawTitle }
+        val match = (if (targetId.isNotEmpty()) all.firstOrNull { it.id == targetId } else null)
+            ?: if (targetTitle.isNotEmpty()) {
+                all.firstOrNull { it.title.equals(targetTitle, ignoreCase = true) }
+                    ?: all.firstOrNull { it.title.contains(targetTitle, ignoreCase = true) }
+            } else null
+        pendingDeepLinkUri = null
+        if (match != null) {
+            resumeMedia(match)
+        }
     }
 
     private fun refreshContinueRow() {
@@ -300,6 +331,7 @@ class MainActivity : Activity() {
                     .putExtra("title", item.title)
                     .putExtra("subtitle", sub)
                     .putExtra("artUrl", item.backdropUrl.ifEmpty { item.posterUrl })
+                    .putExtra("intentUri", buildContinueIntentUri(this, item.id, item.title))
             )
         }
     }
@@ -711,4 +743,16 @@ class MainActivity : Activity() {
         }
         return super.onKeyDown(keyCode, event)
     }
+}
+
+fun buildContinueIntentUri(context: android.content.Context, id: String, title: String): String {
+    val uri = android.net.Uri.Builder()
+        .scheme("appletvmedia")
+        .authority("continue")
+        .appendQueryParameter("id", id)
+        .appendQueryParameter("title", title)
+        .build()
+    return Intent(Intent.ACTION_VIEW, uri)
+        .setPackage(context.packageName)
+        .toUri(Intent.URI_INTENT_SCHEME)
 }
